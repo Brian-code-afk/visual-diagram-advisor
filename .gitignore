@@ -1,0 +1,42 @@
+
+---
+
+### 2. `.gitignore`
+
+```gitignore
+# OS
+.DS_Store
+Thumbs.db
+
+# Editors / IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*.iml
+
+# Logs
+*.log
+
+# Python (if scripts added later)
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Node (if extensions added later)
+node_modules/
+dist/
+npm-debug.log*
+
+# Environment
+.env
+.env.local
+
+# Temp / local outputs
+tmp/
+.cache/
+.idea/
+*.iml
+.venv/
+
