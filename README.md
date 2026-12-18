@@ -44,6 +44,7 @@ visual-diagram-advisor/
 - 带分支/回边流程 → `flowchart TB`
 - 高密度技术对比 → 极简结构图 + Markdown 表格 + 代码块
 - 邮件/纯文本场景 → 编号列表/纯文本表为主，Mermaid 源码仅备用
+- 复杂排版/可分享技术速览页 → 单文件 HTML（内联 SVG + 表格 + 代码卡，离线可用）
 
 ## 使用方式
 

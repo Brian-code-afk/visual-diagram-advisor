@@ -78,3 +78,11 @@ description: Decide when and how to use Mermaid diagrams, tables, or ASCII when 
 - 不要在回复中引用 SKILL.md 的行号、内部规则编号或输出自检清单。
 - 不要描述内部渲染工具链（如无头浏览器、标准库脚本）或本地路径，除非用户明确要求提供生成代码/文件。
 - 教材示意档默认只交付 1 张 SVG/HTML 图 + 必要参数表/公式；快速可读档（Mermaid）仅作为可选备选，用户没要求简版时不要默认附带。
+
+## 输出介质矩阵
+- 纯对比：Markdown 表格
+- 对话内结构图：Mermaid（兼容语法）
+- 教材/论文级拓扑图：内联 SVG
+- 多图/复杂排版/可分享页面：单文件 HTML（内联 CSS/SVG，零外部依赖）
+- 邮件/终端：纯文本编号列表或纯文本表，Mermaid 仅备用
+- 多图/复杂排版/可分享单页：单文件 HTML（内联 CSS + 内联 SVG，零外部依赖）→ 读取 references/html-single-file.md
