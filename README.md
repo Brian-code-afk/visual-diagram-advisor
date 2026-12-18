@@ -28,13 +28,17 @@ visual-diagram-advisor/
 ├── SKILL.md
 ├── README.md
 ├── .gitignore
-└── references/
-    ├── flowchart.md
-    ├── sequence.md
-    ├── state.md
-    ├── architecture.md
-    ├── html-single-file.md
-    └── anti-patterns.md
+├── references/
+│   ├── flowchart.md
+│   ├── sequence.md
+│   ├── state.md
+│   ├── architecture.md
+│   ├── html-single-file.md
+│   └── anti-patterns.md
+└── examples/
+    ├── 三层隐藏层神经网络示意图.svg
+    ├── 三层隐藏层神经网络示意图.html
+    └── 三层隐藏层神经网络示意图.png
 ```
 
 ## 已实测能力
@@ -54,4 +58,4 @@ visual-diagram-advisor/
 
 ## 状态
 
-v0.4：核心 `SKILL.md` 与 6 个 `references/` 规范已补齐；完成 IT 与跨学科回归测试，新增单文件 HTML 输出档。
+v0.4：核心 `SKILL.md` 与 6 个 `references/` 规范已补齐；完成 IT 与跨学科回归测试，新增单文件 HTML 输出档；`examples/` 收录神经网络教材档示例，供风格仿写。
