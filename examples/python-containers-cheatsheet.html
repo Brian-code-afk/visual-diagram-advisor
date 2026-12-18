@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Python 四容器底层结构速览 · list / tuple / dict / set</title>
+<style>
+  :root{
+    --ink:#101828; --ink-2:#344054; --ink-3:#667085;
+    --line:#e4e7ec; --bg:#fbfcfe; --card:#ffffff;
+    --blue:#2f6fb0; --blue-bg:#eaf2fa;
+    --green:#3f8a5f; --green-bg:#e9f4ee;
+    --amber:#a8641f; --amber-bg:#fdf1e3;
+    --purple:#5b52a8; --purple-bg:#eeecfa;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    background:var(--bg); color:var(--ink);
+    font-family:"Microsoft YaHei","PingFang SC","Hiragino Sans GB",-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+    line-height:1.7; font-size:15px; -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:1080px; margin:0 auto; padding:48px 28px 72px}
+  header.hero{border-bottom:1px solid var(--line); padding-bottom:26px; margin-bottom:38px}
+  .kicker{display:inline-block; font-size:12px; letter-spacing:.14em; text-transform:uppercase;
+    color:var(--blue); background:var(--blue-bg); padding:4px 10px; border-radius:6px; margin-bottom:14px}
+  h1{font-size:30px; line-height:1.35; margin:0 0 12px; font-weight:700; letter-spacing:-.01em}
+  .lede{color:var(--ink-2); font-size:15.5px; margin:0; max-width:78ch}
+  .lede strong{color:var(--ink); font-weight:600}
+  section{margin:0 0 44px}
+  h2{font-size:19px; margin:0 0 6px; font-weight:700; display:flex; align-items:center; gap:10px}
+  h2 .num{display:inline-flex; align-items:center; justify-content:center;
+    width:26px; height:26px; border-radius:7px; background:var(--ink); color:#fff;
+    font-size:13px; font-weight:700; flex:none}
+  .sub{color:var(--ink-3); font-size:13.5px; margin:0 0 20px}
+
+  /* ---------- 结构图 ---------- */
+  .diagram{background:var(--card); border:1px solid var(--line); border-radius:14px; padding:18px 14px 8px; overflow-x:auto}
+  .diagram svg{display:block; width:100%; height:auto; min-width:720px}
+  .legend{display:flex; flex-wrap:wrap; gap:18px; margin:14px 2px 8px; font-size:12.5px; color:var(--ink-3)}
+  .legend span{display:inline-flex; align-items:center; gap:7px}
+  .dot{width:10px; height:10px; border-radius:3px; display:inline-block}
+  .d-blue{background:var(--blue)} .d-green{background:var(--green)}
+  .d-amber{background:var(--amber)} .d-purple{background:var(--purple)}
+
+  /* ---------- 表格 ---------- */
+  .table-scroll{overflow-x:auto; border:1px solid var(--line); border-radius:14px; background:var(--card)}
+  table{border-collapse:collapse; width:100%; min-width:840px; font-size:13.8px}
+  thead th{position:sticky; top:0; background:#f7f9fc; color:var(--ink-2); text-align:left;
+    font-weight:700; font-size:13px; padding:13px 14px; border-bottom:1px solid var(--line); white-space:nowrap}
+  tbody td{padding:14px; border-bottom:1px solid var(--line); vertical-align:top; color:var(--ink-2)}
+  tbody tr:last-child td{border-bottom:none}
+  tbody tr:nth-child(even){background:#fcfdff}
+  td .tname{font-family:Consolas,"SF Mono",Menlo,monospace; font-weight:700; color:var(--ink); font-size:14px}
+  .pill{display:inline-block; font-size:12px; padding:1px 8px; border-radius:20px; white-space:nowrap}
+  .p-yes{background:var(--green-bg); color:var(--green)}
+  .p-no{background:#fdeaea; color:#a33} 
+  .p-neutral{background:#f0f2f5; color:var(--ink-3)}
+  code{font-family:Consolas,"SF Mono",Menlo,monospace; font-size:12.8px;
+    background:#f2f4f7; padding:1px 5px; border-radius:4px; color:#8a2f5b}
+
+  /* ---------- 代码卡 ---------- */
+  .grid2{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px}
+  .card{background:var(--card); border:1px solid var(--line); border-radius:14px; overflow:hidden}
+  .card-head{display:flex; align-items:baseline; gap:10px; padding:13px 16px; border-bottom:1px solid var(--line)}
+  .card-head .tag{font-family:Consolas,"SF Mono",Menlo,monospace; font-weight:700; font-size:15px}
+  .card-head .hint{font-size:12.5px; color:var(--ink-3)}
+  .card-body{padding:0}
+  .methods{padding:10px 16px 2px; font-size:12.5px; color:var(--ink-3); line-height:1.8}
+  pre{margin:0; padding:12px 16px 16px; overflow-x:auto;
+    font-family:Consolas,"SF Mono",Menlo,monospace; font-size:12.6px; line-height:1.75;
+    color:#1f2a37; background:#fbfcfe; border-top:1px dashed var(--line)}
+  pre .c{color:#8b93a1}
+  pre .k{color:#8a3fa0; font-weight:600}
+  pre .o{color:#2f6fb0}
+  .tag-list{display:flex; gap:8px; flex-wrap:wrap}
+
+  /* ---------- 选型 ---------- */
+  .picks{display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:14px}
+  .pick{background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px}
+  .pick .k{font-family:Consolas,"SF Mono",Menlo,monospace; font-weight:700; font-size:14px; margin-bottom:6px}
+  .pick p{margin:0; font-size:13px; color:var(--ink-2)}
+  .note{background:var(--blue-bg); border:1px solid #cfe0f2; border-radius:12px;
+    padding:14px 16px; font-size:13.2px; color:#1c4f82}
+  .note b{color:#123c66}
+  footer{margin-top:52px; padding-top:18px; border-top:1px solid var(--line);
+    font-size:12.5px; color:var(--ink-3); display:flex; justify-content:space-between; gap:16px; flex-wrap:wrap}
+
+  @media (max-width:820px){
+    .wrap{padding:32px 18px 56px}
+    h1{font-size:24px}
+    .grid2{grid-template-columns:1fr}
+    .picks{grid-template-columns:repeat(2,minmax(0,1fr))}
+  }
+  @media print{
+    body{background:#fff; font-size:12pt}
+    .wrap{max-width:none; padding:0}
+    section{break-inside:avoid}
+    .card,.table-scroll,.diagram{box-shadow:none}
+    thead th{position:static}
+    footer{display:none}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="hero">
+    <div class="kicker">Python 技术速览</div>
+    <h1>四种内置容器，两条底层路线</h1>
+    <p class="lede">list、tuple、dict、set 的行为差异不是设计者的随意选择，而是由两种 C 层数据结构推出来的：<strong>连续数组靠偏移量寻址，哈希表靠 hash 定位槽位</strong>。看懂这一点，所有该用谁的问题都能自己回答。</p>
+  </header>
+
+  <!-- ===== 1 分类结构图 ===== -->
+  <section>
+    <h2><span class="num">1</span><span>分类结构图</span></h2>
+    <p class="sub">四种容器归属两个结构族，族内共享寻址方式，族间共享全部代价与收益。</p>
+    <div class="diagram">
+      <svg viewBox="0 0 960 400" role="img" aria-label="Python 容器按底层结构分为连续数组族与哈希表族">
+        <defs>
+          <marker id="arw" markerWidth="9" markerHeight="9" refX="7" refY="4.5" orient="auto">
+            <path d="M0,0 L9,4.5 L0,9 z" fill="#b7c2d0"/>
+          </marker>
+        </defs>
+
+        <!-- 根节点 -->
+        <rect x="392" y="18" width="176" height="46" rx="10" fill="#101828"/>
+        <text x="480" y="46" text-anchor="middle" font-size="16" font-weight="700" fill="#ffffff">Python 容器</text>
+
+        <!-- 根到两族 -->
+        <path d="M480 64 L480 84" stroke="#b7c2d0" stroke-width="1.6" fill="none"/>
+        <path d="M250 84 L710 84" stroke="#b7c2d0" stroke-width="1.6" fill="none"/>
+        <path d="M250 84 L250 104" stroke="#b7c2d0" stroke-width="1.6" fill="none" marker-end="url(#arw)"/>
+        <path d="M710 84 L710 104" stroke="#b7c2d0" stroke-width="1.6" fill="none" marker-end="url(#arw)"/>
+
+        <!-- 两族 -->
+        <rect x="130" y="108" width="240" height="52" rx="10" fill="#eaf2fa" stroke="#a9c8e6"/>
+        <text x="250" y="130" text-anchor="middle" font-size="14.5" font-weight="700" fill="#1c4f82">连续数组族</text>
+        <text x="250" y="149" text-anchor="middle" font-size="12.5" fill="#4a6c8f">按下标寻址 · 内存连续</text>
+
+        <rect x="590" y="108" width="240" height="52" rx="10" fill="#eeecfa" stroke="#bdb7e8"/>
+        <text x="710" y="130" text-anchor="middle" font-size="14.5" font-weight="700" fill="#443a86">哈希表族</text>
+        <text x="710" y="149" text-anchor="middle" font-size="12.5" fill="#5f5796">按 hash 寻址 · 稀疏分布</text>
+
+        <!-- 两族到子节点 -->
+        <path d="M250 160 L250 178 M150 178 L350 178" stroke="#b7c2d0" stroke-width="1.6" fill="none"/>
+        <path d="M150 178 L150 198" stroke="#b7c2d0" stroke-width="1.6" fill="none" marker-end="url(#arw)"/>
+        <path d="M350 178 L350 198" stroke="#b7c2d0" stroke-width="1.6" fill="none" marker-end="url(#arw)"/>
+        <path d="M710 160 L710 178 M610 178 L810 178" stroke="#b7c2d0" stroke-width="1.6" fill="none"/>
+        <path d="M610 178 L610 198" stroke="#b7c2d0" stroke-width="1.6" fill="none" marker-end="url(#arw)"/>
+        <path d="M810 178 L810 198" stroke="#b7c2d0" stroke-width="1.6" fill="none" marker-end="url(#arw)"/>
+
+        <!-- list -->
+        <rect x="60" y="202" width="180" height="120" rx="12" fill="#ffffff" stroke="#a9c8e6"/>
+        <text x="150" y="228" text-anchor="middle" font-size="15" font-weight="700" fill="#2f6fb0" font-family="Consolas,monospace">list</text>
+        <text x="150" y="252" text-anchor="middle" font-size="12" fill="#344054">动态数组</text>
+        <text x="150" y="271" text-anchor="middle" font-size="12" fill="#667085">ob_item + 预留容量</text>
+        <text x="150" y="298" text-anchor="middle" font-size="12" fill="#3f8a5f">可变 · 有序 · 可重复</text>
+
+        <!-- tuple -->
+        <rect x="260" y="202" width="180" height="120" rx="12" fill="#ffffff" stroke="#a9c8e6"/>
+        <text x="350" y="228" text-anchor="middle" font-size="15" font-weight="700" fill="#3f8a5f" font-family="Consolas,monospace">tuple</text>
+        <text x="350" y="252" text-anchor="middle" font-size="12" fill="#344054">定长数组</text>
+        <text x="350" y="271" text-anchor="middle" font-size="12" fill="#667085">创建即定长 · 无扩容</text>
+        <text x="350" y="298" text-anchor="middle" font-size="12" fill="#3f8a5f">不可变 · 有序 · 可哈希</text>
+
+        <!-- dict -->
+        <rect x="520" y="202" width="180" height="120" rx="12" fill="#ffffff" stroke="#bdb7e8"/>
+        <text x="610" y="228" text-anchor="middle" font-size="15" font-weight="700" fill="#443a86" font-family="Consolas,monospace">dict</text>
+        <text x="610" y="252" text-anchor="middle" font-size="12" fill="#344054">哈希表 + 键值对</text>
+        <text x="610" y="271" text-anchor="middle" font-size="12" fill="#667085">稀疏 indices + 紧凑 entries</text>
+        <text x="610" y="298" text-anchor="middle" font-size="12" fill="#a8641f">可变 · 插入序 · 键唯一</text>
+
+        <!-- set -->
+        <rect x="720" y="202" width="180" height="120" rx="12" fill="#ffffff" stroke="#bdb7e8"/>
+        <text x="810" y="228" text-anchor="middle" font-size="15" font-weight="700" fill="#a8641f" font-family="Consolas,monospace">set</text>
+        <text x="810" y="252" text-anchor="middle" font-size="12" fill="#344054">哈希表（只有键）</text>
+        <text x="810" y="271" text-anchor="middle" font-size="12" fill="#667085">setentry 表 · 无 value</text>
+        <text x="810" y="298" text-anchor="middle" font-size="12" fill="#a8641f">可变 · 无序 · 自动去重</text>
+
+        <!-- 底部注解 -->
+        <text x="480" y="356" text-anchor="middle" font-size="12.5" fill="#667085">数组族：偏移量直接算地址 → 可索引、可切片、能整体哈希　|　哈希族：hash 定位槽位 → 成员判断 O(1)，但无序、不能索引</text>
+      </svg>
+      <div class="legend">
+        <span><i class="dot d-blue"></i>连续数组族</span>
+        <span><i class="dot d-purple"></i>哈希表族</span>
+        <span><i class="dot d-green"></i>tuple 独有：不可变 + 可哈希</span>
+        <span><i class="dot d-amber"></i>无序类：dict 保插入序，set 不保序</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== 2 对比表格 ===== -->
+  <section>
+    <h2><span class="num">2</span><span>对比表格</span></h2>
+    <p class="sub">同一列逐行对读，差异最清楚。复杂度为 CPython 3.12 实测口径。</p>
+    <div class="table-scroll">
+      <table>
+        <thead>
+          <tr>
+            <th><span>类型</span></th>
+            <th><span>C 层结构</span></th>
+            <th><span>可变</span></th>
+            <th><span>有序</span></th>
+            <th><span>重复</span></th>
+            <th><span>关键复杂度</span></th>
+            <th><span>典型陷阱</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><span class="tname">list</span></td>
+            <td><span>指针数组 <code>ob_item</code> + <code>allocated</code> 容量，按约 1.125 倍超额分配</span></td>
+            <td><span class="pill p-yes">可变</span></td>
+            <td><span class="pill p-neutral">有序</span></td>
+            <td><span class="pill p-neutral">允许</span></td>
+            <td><span>索引 O(1)；<code>in</code> O(n)；尾部追加均摊 O(1)</span></td>
+            <td><span><code>insert(0)</code> / <code>pop(0)</code> 是 O(n)，不是 O(1)</span></td>
+          </tr>
+          <tr>
+            <td><span class="tname">tuple</span></td>
+            <td><span>对象头后紧跟 <code>ob_item[]</code>，创建即定长，无扩容逻辑</span></td>
+            <td><span class="pill p-no">不可变</span></td>
+            <td><span class="pill p-neutral">有序</span></td>
+            <td><span class="pill p-neutral">允许</span></td>
+            <td><span>索引 O(1)；整体可哈希；拼接/重复产生新对象</span></td>
+            <td><span>内含 list 时整体不可哈希，不能做 dict 键</span></td>
+          </tr>
+          <tr>
+            <td><span class="tname">dict</span></td>
+            <td><span>稀疏 <code>indices</code> 数组 + 紧凑 <code>entries</code> 数组（hash/key/value），3.7+ 保插入序</span></td>
+            <td><span class="pill p-yes">可变</span></td>
+            <td><span class="pill p-neutral">插入序</span></td>
+            <td><span class="pill p-neutral">键唯一</span></td>
+            <td><span>平均 O(1)；装载约 2/3 触发 resize</span></td>
+            <td><span>键必须可哈希；扩容时有内存台阶，批量建表宜预分配</span></td>
+          </tr>
+          <tr>
+            <td><span class="tname">set</span></td>
+            <td><span><code>setentry</code> 表，只存 key 与 hash，无 value</span></td>
+            <td><span class="pill p-yes">可变</span></td>
+            <td><span class="pill p-no">无序</span></td>
+            <td><span class="pill p-yes">去重</span></td>
+            <td><span>平均 O(1)；填充约 3/5 触发 resize</span></td>
+            <td><span>不能索引；空集也占 216B，两元素以内不如 tuple</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ===== 3 代码示例 ===== -->
+  <section>
+    <h2><span class="num">3</span><span>关键代码示例</span></h2>
+    <p class="sub">每段只演示该结构"能被感知到"的行为：容量台阶、不可变性、哈希序、去重代价。</p>
+    <div class="grid2">
+
+      <div class="card">
+        <div class="card-head"><span class="tag" style="color:var(--blue)">list</span><span class="hint">动态数组 · 容量台阶</span></div>
+        <div class="methods"><span>append · extend · insert · remove · pop · clear · index · count · sort · reverse · copy</span></div>
+        <pre><span class="k">import</span> sys
+lst = []
+<span class="k">for</span> i <span class="k">in</span> range(5):
+    lst.append(i)
+    print(len(lst), sys.getsizeof(lst))
+<span class="c"># 88 88 88 88 120 → len 1~4 恒 88B，容量 4 是预留的</span>
+
+lst.insert(0, -1)   <span class="c"># O(n)，与 append 的均摊 O(1) 不同</span>
+a = id(lst); lst[0] = 100
+print(a == id(lst)) <span class="c"># True：只改槽位，容器不搬家</span></pre>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><span class="tag" style="color:var(--green)">tuple</span><span class="hint">定长 · 可哈希</span></div>
+        <div class="methods"><span>count · index（另有 __add__ / __mul__ 返回新对象）</span></div>
+        <pre>t = (1, 2, 3, 2)
+print(t.count(2), t.index(3))  <span class="c"># 2 2</span>
+print(t + (9,))                <span class="c"># 新建元组，原对象不变</span>
+print({t: <span class="o">"ok"</span>})              <span class="c"># 不可变 → 可哈希 → 能当键</span>
+
+t2 = ([1, 2], 3)
+t2[0].append(99)
+print(t2)          <span class="c"># ([1,2,99],3)：槽位内对象仍可变</span>
+<span class="c"># 但正因如此，t2 不可哈希，不能做 dict 键</span></pre>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><span class="tag" style="color:var(--purple)">dict</span><span class="hint">哈希表 · 插入序</span></div>
+        <div class="methods"><span>get · keys · values · items · update · setdefault · pop · popitem · fromkeys · clear · copy</span></div>
+        <pre>d = {<span class="o">"a"</span>: 1, <span class="o">"b"</span>: 2}
+d[<span class="o">"c"</span>] = 3
+print(list(d))            <span class="c"># ['a','b','c'] 插入序 = entries 顺序</span>
+print(d.setdefault(<span class="o">"a"</span>, 99))  <span class="c"># 1，已存在则不覆盖</span>
+
+big = {i: i <span class="k">for</span> i <span class="k">in</span> range(100_000)}
+print(99999 <span class="c">in</span> big)       <span class="c"># True，耗时与 10 个 key 几乎相同</span>
+
+<span class="c"># try: {[1,2]: "x"} → TypeError: unhashable type: 'list'</span></pre>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><span class="tag" style="color:var(--amber)">set</span><span class="hint">只有键的哈希表 · 去重</span></div>
+        <div class="methods"><span>add · discard · remove · pop · union · intersection · difference · symmetric_difference · issubset</span></div>
+        <pre>s = {3, 1, 2}
+print(s)               <span class="c"># {1,2,3} 是 hash 顺序，别当有序用</span>
+s.add(4); s.discard(99)  <span class="c"># 不存在不报错</span>
+<span class="c"># s.remove(99) → KeyError，这是与 discard 的唯一差别</span>
+
+nums = [1, 1, 2, 2, 3]
+print(len(set(nums)) &lt; len(nums))   <span class="c"># True，O(n) 判重复</span>
+print(list(dict.fromkeys(nums)))    <span class="c"># [1,2,3] 要保序去重时用 dict</span></pre>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- ===== 4 选型 ===== -->
+  <section>
+    <h2><span class="num">4</span><span>选型速查</span></h2>
+    <p class="sub">按"最需要的能力"对号入座，四个判断互不重叠。</p>
+    <div class="picks">
+      <div class="pick">
+        <div class="k" style="color:var(--blue)">list</div>
+        <p>需要按顺序存放、频繁增删改。顺序和可变性都要。</p>
+      </div>
+      <div class="pick">
+        <div class="k" style="color:var(--green)">tuple</div>
+        <p>数据确定后不再变，或要当 dict 键、进 set、省内存。</p>
+      </div>
+      <div class="pick">
+        <div class="k" style="color:var(--purple)">dict</div>
+        <p>按 key 取值，且需要保留写入顺序、做快速查找。</p>
+      </div>
+      <div class="pick">
+        <div class="k" style="color:var(--amber)">set</div>
+        <p>只关心"有没有"、要 O(1) 判重或集合运算。</p>
+      </div>
+    </div>
+  </section>
+
+  <div class="note">
+    <b>一句话记住：</b>list / tuple 按下标找，dict / set 按 hash 找；tuple 是唯一不可变且可哈希的序列；set 是只留 key 的 dict。所有"选哪个"的纠结，回到这三句就能定。
+  </div>
+
+  <footer>
+    <span>CPython 3.12 口径 · 内存数据来自 <code>sys.getsizeof</code> 实测</span>
+    <span>单文件自包含，可离线打开 / 直接打印</span>
+  </footer>
+
+</div>
+</body>
+</html>

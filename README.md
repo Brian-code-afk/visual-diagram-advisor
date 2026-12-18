@@ -10,8 +10,8 @@
 
 - 什么时候该画图，什么时候不该画图
 - 根据内容关系（流程 / 时序 / 状态 / 拓扑 / 对比）映射到合适的图型或表格
-- 分层渲染方案：Mermaid 快速可读档 + 零依赖 SVG/HTML 教材示意档
-- 输出介质感知（对话界面用 Mermaid/SVG，终端/邮件等给出可读降级）
+- 分层渲染方案：Mermaid 快速可读档 + 零依赖 SVG 教材示意档 + 单文件 HTML 复杂排版档
+- 输出介质感知（对话界面用 Mermaid/SVG/HTML，终端/邮件等给出可读降级）
 - 禁止反模式（如用 ASCII 画复杂多节点图、把长命令塞进节点、用户说画图却只给表格）
 
 ## 设计原则
@@ -33,6 +33,7 @@ visual-diagram-advisor/
     ├── sequence.md
     ├── state.md
     ├── architecture.md
+    ├── html-single-file.md
     └── anti-patterns.md
 ```
 
@@ -45,6 +46,7 @@ visual-diagram-advisor/
 - 高密度技术对比 → 极简结构图 + Markdown 表格 + 代码块
 - 邮件/纯文本场景 → 编号列表/纯文本表为主，Mermaid 源码仅备用
 - 复杂排版/可分享技术速览页 → 单文件 HTML（内联 SVG + 表格 + 代码卡，离线可用）
+- 跨学科泛化 → 生物流程、历史因果链/时间线、法律状态机、文学属性对比均路由正确
 
 ## 使用方式
 
@@ -52,4 +54,4 @@ visual-diagram-advisor/
 
 ## 状态
 
-v0.3：核心 `SKILL.md` 与 5 个 `references/` 规范已补齐，并在豆包对话中完成多组回归测试。
+v0.4：核心 `SKILL.md` 与 6 个 `references/` 规范已补齐；完成 IT 与跨学科回归测试，新增单文件 HTML 输出档。
